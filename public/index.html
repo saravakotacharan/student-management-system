@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f6fb;
+            color: #222;
+        }
+
+        header {
+            background: #1e40af;
+            color: white;
+            padding: 22px 35px;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        header p {
+            margin-bottom: 0;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        input {
+            padding: 12px;
+            margin: 8px 5px 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            width: 200px;
+        }
+
+        button {
+            padding: 11px 17px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            background: #2563eb;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .delete {
+            background: #dc2626;
+        }
+
+        .edit {
+            background: #16a34a;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #eff4ff;
+        }
+
+        #message {
+            margin-top: 12px;
+            color: #15803d;
+        }
+
+        @media(max-width: 600px) {
+            input {
+                width: 100%;
+            }
+
+            .table-area {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Student Management System</h1>
+        <p>Manage Student Records Easily</p>
+    </header>
+
+    <div class="container">
+
+        <div class="card">
+            <h2>Add Student</h2>
+
+            <input type="text" id="name" placeholder="Enter student name">
+            <input type="number" id="age" placeholder="Enter student age">
+
+            <button onclick="addStudent()">Add Student</button>
+
+            <p id="message"></p>
+        </div>
+
+        <div class="card">
+            <h2>Student Records</h2>
+
+            <div class="table-area">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Age</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="studentList"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API = "/students";
+
+        // Display all students
+        async function loadStudents() {
+            const response = await fetch(API);
+            const students = await response.json();
+
+            const table = document.getElementById("studentList");
+            table.innerHTML = "";
+
+            students.forEach(student => {
+                table.innerHTML += `
+                    <tr>
+                        <td>${student.id}</td>
+                        <td>${student.name}</td>
+                        <td>${student.age}</td>
+                        <td>
+                            <button class="edit"
+                                onclick="editStudent(${student.id}, '${String(student.name).replace(/'/g, "\\'")}', ${student.age})">
+                                Edit
+                            </button>
+
+                            <button class="delete"
+                                onclick="deleteStudent(${student.id})">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Add a new student
+        async function addStudent() {
+            const name = document.getElementById("name").value.trim();
+            const age = Number(document.getElementById("age").value);
+
+            if (!name || !age || age < 1) {
+                alert("Please enter a valid name and age.");
+                return;
+            }
+
+            const response = await fetch(API);
+            const students = await response.json();
+
+            const id = students.length
+                ? Math.max(...students.map(s => Number(s.id))) + 1
+                : 1;
+
+            await fetch(API, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id, name, age })
+            });
+
+            document.getElementById("name").value = "";
+            document.getElementById("age").value = "";
+
+            document.getElementById("message").innerText =
+                "Student added successfully!";
+
+            loadStudents();
+        }
+
+        // Update student details
+        async function editStudent(id, oldName, oldAge) {
+            const name = prompt("Enter new student name:", oldName);
+
+            if (name === null) return;
+
+            const age = prompt("Enter new student age:", oldAge);
+
+            if (age === null) return;
+
+            if (!name.trim() || !Number.isInteger(Number(age)) || Number(age) < 1) {
+                alert("Please enter a valid name and age.");
+                return;
+            }
+
+            await fetch(`${API}/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: name.trim(),
+                    age: Number(age)
+                })
+            });
+
+            alert("Student updated successfully!");
+            loadStudents();
+        }
+
+        // Delete a student
+        async function deleteStudent(id) {
+            if (!confirm("Are you sure you want to delete this student?")) {
+                return;
+            }
+
+            await fetch(`${API}/${id}`, {
+                method: "DELETE"
+            });
+
+            alert("Student deleted successfully!");
+            loadStudents();
+        }
+
+        // Load students when page opens
+        loadStudents();
+    </script>
+
+</body>
+</html>
